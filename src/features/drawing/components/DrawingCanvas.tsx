@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 
 import {
   View,
+  Image,
   StyleSheet,
   GestureResponderEvent,
 } from 'react-native';
@@ -18,37 +19,33 @@ import type {
   Point,
   Stroke,
   DrawingTool,
+  BackgroundImage,
 } from '../types/drawing.types';
 
 type Props = {
   brushSize: number;
   brushColor: string;
   selectedTool: DrawingTool;
+  backgroundImage: BackgroundImage | null;
 };
 
 export default function DrawingCanvas({
   brushSize,
   brushColor,
   selectedTool,
+  backgroundImage,
 }: Props) {
 
-  // All strokes currently visible on the canvas
   const [strokes, setStrokes] = useState<Stroke[]>([]);
-
-  // Strokes removed using Undo
   const [redoStrokes, setRedoStrokes] = useState<Stroke[]>([]);
-
-  // Points of the stroke currently being drawn
   const [currentPoints, setCurrentPoints] = useState<Point[]>([]);
 
-  // Settings captured when a stroke starts
   const [currentStrokeSize, setCurrentStrokeSize] = useState(5);
   const [currentStrokeColor, setCurrentStrokeColor] =
     useState('#171717');
 
   const [currentStrokeTool, setCurrentStrokeTool] =
     useState<DrawingTool>('pen');
-
 
   // Convert points into a smooth path
   const createPath = (points: Point[]) => {
@@ -68,9 +65,7 @@ export default function DrawingCanvas({
 
     if (points.length === 2) {
       const lastPoint = points[1];
-
       path += ` L ${lastPoint.x} ${lastPoint.y}`;
-
       return path;
     }
 
@@ -95,8 +90,7 @@ export default function DrawingCanvas({
     return path;
   };
 
-
-  // Capture the starting touch position
+  // Capture starting touch position
   const handleTouchStart = (event: GestureResponderEvent) => {
 
     const point: Point = {
@@ -110,7 +104,6 @@ export default function DrawingCanvas({
 
     setCurrentPoints([point]);
   };
-
 
   // Capture finger movement
   const handleTouchMove = (event: GestureResponderEvent) => {
@@ -126,8 +119,7 @@ export default function DrawingCanvas({
     ]);
   };
 
-
-  // Save the completed stroke
+  // Save completed stroke
   const handleTouchEnd = () => {
 
     if (currentPoints.length === 0) {
@@ -147,14 +139,11 @@ export default function DrawingCanvas({
       newStroke,
     ]);
 
-    // A new drawing action clears the redo history
     setRedoStrokes([]);
-
     setCurrentPoints([]);
   };
 
-
-  // Undo the most recent stroke
+  // Undo
   const handleUndo = () => {
 
     setStrokes((previousStrokes) => {
@@ -175,8 +164,7 @@ export default function DrawingCanvas({
     });
   };
 
-
-  // Restore the most recently undone stroke
+  // Redo
   const handleRedo = () => {
 
     setRedoStrokes((previousRedoStrokes) => {
@@ -197,8 +185,7 @@ export default function DrawingCanvas({
     });
   };
 
-
-  // Get drawing properties for each tool
+  // Drawing properties for each tool
   const getToolProperties = (
     tool: DrawingTool,
     size: number,
@@ -250,11 +237,8 @@ export default function DrawingCanvas({
     }
   };
 
-
   return (
     <View style={styles.container}>
-
-      {/* Drawing canvas */}
 
       <View
         style={styles.drawingArea}
@@ -266,9 +250,20 @@ export default function DrawingCanvas({
         onResponderTerminate={handleTouchEnd}
       >
 
-        <Canvas style={styles.canvas}>
+        {/* Layer 1: Background photograph */}
 
-          {/* Previously completed strokes */}
+        {backgroundImage && (
+          <Image
+            source={{ uri: backgroundImage.uri }}
+            style={styles.backgroundImage}
+            resizeMode="contain"
+            pointerEvents="none"
+          />
+        )}
+
+        {/* Layer 2: Transparent drawing surface */}
+
+        <Canvas style={styles.canvas}>
 
           {strokes.map((stroke) => {
 
@@ -291,9 +286,6 @@ export default function DrawingCanvas({
               />
             );
           })}
-
-
-          {/* Currently active stroke */}
 
           {currentPoints.length > 0 && (() => {
 
@@ -320,9 +312,6 @@ export default function DrawingCanvas({
 
       </View>
 
-
-      {/* Undo and Redo controls */}
-
       <UndoRedoControls
         canUndo={strokes.length > 0}
         canRedo={redoStrokes.length > 0}
@@ -334,7 +323,6 @@ export default function DrawingCanvas({
   );
 }
 
-
 const styles = StyleSheet.create({
 
   container: {
@@ -345,6 +333,12 @@ const styles = StyleSheet.create({
   drawingArea: {
     flex: 1,
     overflow: 'hidden',
+  },
+
+  backgroundImage: {
+    ...StyleSheet.absoluteFillObject,
+    width: undefined,
+    height: undefined,
   },
 
   canvas: {
